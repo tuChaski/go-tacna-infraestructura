@@ -145,7 +145,7 @@ services:
   frontend:
     build:
       context: ${FRONTEND_PATH:-../rutas-en-tiempo-real-frontend}
-      dockerfile: ../rutas-en-tiempo-real-infraestructura/docker/frontend/Dockerfile
+      dockerfile: ../go-tacna-infraestructura/docker/frontend/Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
         VITE_WS_URL: ${VITE_WS_URL:-http://localhost:8001}
