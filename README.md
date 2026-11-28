@@ -50,11 +50,11 @@ sudo docker compose ps
 | `postgres` | `postgis/postgis:16-3.4-alpine` | Base de datos PostgreSQL con PostGIS y volumen persistente |
 | `backend` | `backend/gotacna-backend-core` | Laravel: instala Composer, migra y carga datos demo si `SEED_DEMO_DATA=true` |
 | `gateway` | `backend/gotacna-api-gateway` | Reenvía `/api/*` al core |
-| `websocket` | `backend/realtime` | Ejecuta el servidor Node real con salas y ETA |
+| `websocket` | `backend/realtime` | Socket.IO, salas por ruta y empresa, ETA y recuperación de posiciones al arrancar |
 | `frontend` | `rutas-en-tiempo-real-frontend` | Compila React y lo sirve con Nginx |
 | `nginx` | `docker/nginx/default.conf` | Punto de entrada común en `:8001` |
 
-Core, gateway y Node usan variables de entorno del Compose. El core y Node reciben el mismo `JWT_SECRET`. El `.env` de infraestructura es distinto de los `.env` que usarías al arrancar cada servicio manualmente.
+Core, gateway y Node usan variables de entorno del Compose. El core y Node reciben el mismo `JWT_SECRET`. Compose entrega a Node `CORE_API_URL=http://backend:8000`: lo necesita para consultar la asignación vigente, verificar el acceso administrativo y recuperar el GPS guardado al arrancar. No uses `localhost:8000` para esa comunicación dentro del contenedor. El `.env` de infraestructura es distinto de los `.env` que usarías al arrancar cada servicio manualmente.
 
 ## Abrir y comprobar
 
@@ -65,6 +65,23 @@ curl 'http://localhost:8001/socket.io/?EIO=4&transport=polling'
 ```
 
 La respuesta de Socket.IO debe comenzar por `0{`. Los puertos internos `:8000` y `:3001` no se publican en el host; usa `:8001` para la web, la API y Socket.IO. PostgreSQL se publica solo en `127.0.0.1:5432` para herramientas locales.
+
+### Comprobar la recuperación de GPS y el acceso administrativo
+
+Al iniciar `websocket`, Node consulta las páginas de micros activos en Laravel antes de aceptar conexiones. Busca en los logs `Posiciones GPS recuperadas: N` seguido de `Realtime server on port 3001`:
+
+```bash
+sudo docker compose logs --tail=50 websocket
+```
+
+`N=0` es correcto si no hay micros **en recorrido** con GPS guardado. Los reportes anteriores a 120 segundos se cargan como `desconectado`. Si Laravel no responde, Node espera y reintenta cada 5 segundos; revisa `backend` y `websocket` si el servicio no queda sano. Para probar la recuperación real, inicia un recorrido, envía GPS, reinicia solo Node y consulta la lista inicial de Socket.IO:
+
+```bash
+sudo docker compose restart websocket
+sudo docker compose logs --tail=30 websocket
+```
+
+Los pasajeros usan el namespace principal y `route:join`; los administradores usan `/admin` con JWT y solo reciben micros de sus empresas autorizadas. El contrato detallado está en [eventos-websocket.md](../rutas-en-tiempo-real-docs/contratos/eventos-websocket.md). La ruta `/socket.io/` de Nginx resuelve de nuevo el contenedor tras reiniciarlo.
 
 ## Acceso desde un teléfono
 
