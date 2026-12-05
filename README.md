@@ -3,11 +3,11 @@
 Este repositorio reúne los contenedores de la base de datos, API, Socket.IO y web. Los archivos de código siguen en los repositorios hermanos y se montan o compilan desde allí.
 
 ```text
-rutas-en-tiempo-real/
-├── rutas-en-tiempo-real-infraestructura/  ← ejecutar Docker Compose aquí
-├── rutas-en-tiempo-real-backend/          ← Laravel y realtime
-├── rutas-en-tiempo-real-frontend/         ← web React
-└── rutas-en-tiempo-real-movil/            ← Expo, fuera de Docker
+go-tacna/
+├── go-tacna-infraestructura/  ← ejecutar Docker Compose aquí
+├── go-tacna-backend/          ← Laravel y realtime
+├── go-tacna-frontend/         ← web React
+└── go-tacna-movil/            ← Expo, fuera de Docker
 ```
 
 ## Requisitos y primer arranque en Manjaro
@@ -16,7 +16,7 @@ Necesitas Docker Engine con `docker compose` v2. Docker instala PHP, Node y Post
 
 ```bash
 sudo systemctl start docker
-cd /home/david/Documentos/rutas-en-tiempo-real/rutas-en-tiempo-real-infraestructura
+cd go-tacna-infraestructura
 cp .env.example .env                 # solo si todavía no existe .env
 ```
 
@@ -51,7 +51,7 @@ sudo docker compose ps
 | `backend` | `backend/gotacna-backend-core` | Laravel: instala Composer, migra y carga datos demo si `SEED_DEMO_DATA=true` |
 | `gateway` | `backend/gotacna-api-gateway` | Reenvía `/api/*` al core |
 | `websocket` | `backend/realtime` | Socket.IO, salas por ruta y empresa, ETA y recuperación de posiciones al arrancar |
-| `frontend` | `rutas-en-tiempo-real-frontend` | Compila React y lo sirve con Nginx |
+| `frontend` | `go-tacna-frontend` | Compila React y lo sirve con Nginx |
 | `nginx` | `docker/nginx/default.conf` | Punto de entrada común en `:8001` |
 
 Core, gateway y Node usan variables de entorno del Compose. El core y Node reciben el mismo `JWT_SECRET`. Compose entrega a Node `CORE_API_URL=http://backend:8000`: lo necesita para consultar la asignación vigente, verificar el acceso administrativo y recuperar el GPS guardado al arrancar. No uses `localhost:8000` para esa comunicación dentro del contenedor. El `.env` de infraestructura es distinto de los `.env` que usarías al arrancar cada servicio manualmente.
@@ -81,7 +81,7 @@ sudo docker compose restart websocket
 sudo docker compose logs --tail=30 websocket
 ```
 
-Los pasajeros usan el namespace principal y `route:join`; los administradores usan `/admin` con JWT y solo reciben micros de sus empresas autorizadas. El contrato detallado está en [eventos-websocket.md](../rutas-en-tiempo-real-docs/contratos/eventos-websocket.md). La ruta `/socket.io/` de Nginx resuelve de nuevo el contenedor tras reiniciarlo.
+Los pasajeros usan el namespace principal y `route:join`; los administradores usan `/admin` con JWT y solo reciben micros de sus empresas autorizadas. El contrato detallado está en [eventos-websocket.md](../go-tacna-docs/contratos/eventos-websocket.md). La ruta `/socket.io/` de Nginx resuelve de nuevo el contenedor tras reiniciarlo.
 
 ## Acceso desde un teléfono
 
@@ -98,7 +98,7 @@ sudo docker compose up -d --force-recreate nginx
 hostname -I
 ```
 
-Con el teléfono en la misma red Wi-Fi, abre `http://IP_DE_TU_LAPTOP:8001/api/v1/rutas`. Si falla, permite el puerto 8001 en el firewall local. Para abrir la **web** desde esa IP, ajusta además `APP_URL`, `VITE_WS_URL`, `CORS_ORIGIN` y `CORS_ALLOWED_ORIGINS` al origen `http://IP_DE_TU_LAPTOP:8001` y reconstruye con `sudo docker compose up -d --build --wait`. El proyecto móvil se arranca aparte con Expo; consulta su [README](../rutas-en-tiempo-real-movil/README.md).
+Con el teléfono en la misma red Wi-Fi, abre `http://IP_DE_TU_LAPTOP:8001/api/v1/rutas`. Si falla, permite el puerto 8001 en el firewall local. Para abrir la **web** desde esa IP, ajusta además `APP_URL`, `VITE_WS_URL`, `CORS_ORIGIN` y `CORS_ALLOWED_ORIGINS` al origen `http://IP_DE_TU_LAPTOP:8001` y reconstruye con `sudo docker compose up -d --build --wait`. El proyecto móvil se arranca aparte con Expo; consulta su [README](../go-tacna-movil/README.md).
 
 ## Trabajo diario y errores
 
